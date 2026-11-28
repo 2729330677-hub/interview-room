@@ -1488,7 +1488,7 @@ let pdfLibPromise = null;
 function loadPdfLib(){
   if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
   if (!pdfLibPromise){
-    const base = new URL("vendor/", location.href).href;
+    const base = new URL("./", location.href).href;
     pdfLibPromise = import(base + "pdf.min.js").then(function(m){
       m.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.js";
       window.pdfjsLib = m;
