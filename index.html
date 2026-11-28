@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>面谈室 · 职能岗 AI 语音面试台</title>
+<style>
+  :root{
+    --bg:#F5F4F0; --card:#FFFFFF; --ink:#14161A; --muted:#6B7280;
+    --line:#E3DFD6; --line-soft:#F1EEE7;
+    --accent:#2F5D50; --accent-soft:#E8F0EC;
+    --rust:#B4552D; --rust-soft:#FBEDE6;
+    --amber:#8C6D22; --amber-soft:#FAF3E2;
+    --blue:#2C4A6E; --blue-soft:#E9EFF6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    font-size:15px;line-height:1.68;-webkit-font-smoothing:antialiased;
+  }
+  header{
+    background:rgba(245,244,240,.92);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);position:sticky;top:0;z-index:40;
+  }
+  .hwrap{max-width:1120px;margin:0 auto;padding:0 24px;height:58px;display:flex;align-items:center;gap:12px}
+  .logo{font-weight:800;font-size:15.5px;letter-spacing:-.01em}
+  .logo b{color:var(--accent)}
+  .tag{font-size:11px;font-weight:700;letter-spacing:.06em;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+  .hwrap .sp{flex:1}
+  .hbtn{
+    font-size:12.5px;color:var(--muted);border:1px solid var(--line);background:#fff;
+    border-radius:8px;padding:6px 13px;cursor:pointer;font-family:inherit;transition:.15s;
+  }
+  .hbtn:hover{color:var(--ink);border-color:#CFC9BC}
+  .hbtn:disabled{opacity:.4;cursor:default}
+
+  main{max-width:1120px;margin:0 auto;padding:30px 24px 70px}
+
+  /* ---------- setup ---------- */
+  .setup{max-width:880px;margin:0 auto}
+  .intro{margin-bottom:28px}
+  .intro h1{font-size:30px;letter-spacing:-.025em;line-height:1.3;margin-bottom:10px}
+  .intro p{color:var(--muted);font-size:14.5px;max-width:640px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px;margin-bottom:16px}
+  .panel h3{font-size:13px;letter-spacing:.06em;color:var(--accent);font-weight:700;margin-bottom:16px}
+
+  .seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .seg button{
+    font-family:inherit;font-size:13px;padding:8px 16px;border-radius:999px;cursor:pointer;
+    border:1px solid var(--line);background:#fff;color:var(--muted);transition:.15s;
+  }
+  .seg button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .seg button:hover:not(.on){border-color:#CFC9BC;color:var(--ink)}
+
+  label{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin:0 0 7px}
+  .hint{font-size:12px;color:#9B958A;margin-top:7px;line-height:1.6}
+  textarea{
+    width:100%;border:1px solid var(--line);border-radius:10px;padding:12px 14px;
+    font-family:inherit;font-size:13.5px;line-height:1.7;background:#FCFBF9;resize:vertical;color:var(--ink);
+  }
+  textarea:focus{outline:none;border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px var(--accent-soft)}
+  #jd{height:130px}
+  #cv{height:150px}
+
+  .go{
+    display:block;width:100%;margin-top:8px;padding:15px;border:none;border-radius:11px;
+    background:var(--accent);color:#fff;font-family:inherit;font-size:15px;font-weight:700;
+    cursor:pointer;transition:.15s;
+  }
+  .go:hover{background:#264E43}
+  .go:disabled{background:#C4D2CC;cursor:default}
+
+  /* ---------- room ---------- */
+  .room{display:none}
+  .room.on{display:block}
+  .bar{
+    display:flex;align-items:center;gap:16px;margin-bottom:20px;font-size:12.5px;color:var(--muted);
+  }
+  .prog{flex:1;height:4px;background:var(--line);border-radius:99px;overflow:hidden}
+  .prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+
+  .qcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 30px;margin-bottom:16px;position:relative}
+  .qcard .qn{font-size:11px;letter-spacing:.12em;color:var(--accent);font-weight:700;margin-bottom:12px}
+  .qcard .q{font-size:21px;line-height:1.55;font-weight:650;letter-spacing:-.012em}
+  .qcard .meta{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+  .chip{font-size:11.5px;padding:3px 10px;border-radius:5px;background:var(--line-soft);color:var(--muted)}
+  .chip.b{background:var(--blue-soft);color:var(--blue)}
+  .chip.hot{background:var(--rust-soft);color:var(--rust);font-weight:700}
+
+  .intent{margin-top:16px;border-top:1px dashed var(--line);padding-top:14px;display:none}
+  .intent.on{display:block}
+  .intent .k{font-size:11px;letter-spacing:.1em;color:var(--amber);font-weight:700;margin-bottom:6px}
+  .intent p{font-size:13.5px;color:#4A4638}
+
+  .rec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin-bottom:16px}
+  .rec .top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .dotrec{width:9px;height:9px;border-radius:50%;background:#D8D3C8;flex-shrink:0}
+  .dotrec.live{background:var(--rust);animation:pulse 1.1s infinite}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.85)}}
+  .timer{font-size:26px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .timer.over{color:var(--rust)}
+  .tmhint{font-size:12px;color:var(--muted)}
+
+  canvas{width:100%;height:76px;display:block;border-radius:8px;background:#FBFAF7}
+
+  .meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+  .m{background:#FBFAF7;border:1px solid var(--line-soft);border-radius:9px;padding:10px 12px}
+  .m .k{font-size:11px;color:var(--muted);margin-bottom:2px}
+  .m .v{font-size:17px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .m .v small{font-size:11px;font-weight:500;color:var(--muted);margin-left:2px}
+  .m.warn .v{color:var(--rust)}
+  .m.ok .v{color:var(--accent)}
+
+  #live{
+    margin-top:14px;border:1px solid var(--line-soft);border-radius:9px;background:#FBFAF7;
+    padding:12px 14px;font-size:13.5px;line-height:1.7;color:#3F444C;min-height:64px;max-height:150px;overflow:auto;
+  }
+  #live .interim{color:#9B958A}
+  #live .ph{color:#B9B4A9}
+
+  .acts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .btn{
+    font-family:inherit;font-size:14px;font-weight:700;padding:12px 22px;border-radius:10px;
+    cursor:pointer;border:1px solid transparent;transition:.15s;
+  }
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.primary:hover{background:#264E43}
+  .btn.primary:disabled{background:#C4D2CC;cursor:default}
+  .btn.stop{background:var(--rust);color:#fff}
+  .btn.stop:hover{background:#9C4626}
+  .btn.ghost{background:#fff;border-color:var(--line);color:var(--muted)}
+  .btn.ghost:hover{border-color:#CFC9BC;color:var(--ink)}
+
+  .err{margin-top:12px;background:var(--rust-soft);border:1px solid #F0D4C6;color:#8A3D1C;border-radius:9px;padding:11px 14px;font-size:12.5px;display:none}
+  .err.on{display:block}
+
+  /* ---------- feedback ---------- */
+  .fb{display:none;margin-bottom:16px}
+  .fb.on{display:block;animation:up .35s ease}
+  @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .fb .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .fb .score{font-size:30px;font-weight:800;letter-spacing:-.03em}
+  .fb .score small{font-size:13px;font-weight:500;color:var(--muted);margin-left:4px}
+  .fb .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:760px){.fb .grid{grid-template-columns:1fr}}
+  .fb .box{border:1px solid var(--line);border-radius:11px;padding:16px 18px;background:#fff}
+  .fb .box .k{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:8px}
+  .fb .box ul{margin-left:16px;font-size:13.5px;color:#3F444C;line-height:1.85}
+  .fb .box li::marker{color:var(--accent)}
+  .fb .box p{font-size:13.5px;color:#3F444C}
+  .follow{margin-top:12px;border:1px solid #EADFC0;background:var(--amber-soft);border-radius:11px;padding:16px 18px}
+  .follow .k{font-size:11px;letter-spacing:.1em;color:var(--amber);font-weight:700;margin-bottom:9px}
+  .follow p{font-size:13.5px;color:#5C5235;line-height:1.8}
+  .follow p + p{margin-top:7px}
+
+  /* ---------- report ---------- */
+  .report{display:none}
+  .report.on{display:block}
+  .rhead{text-align:center;padding:20px 0 32px}
+  .rhead .lb{font-size:11px;letter-spacing:.18em;color:var(--muted);font-weight:700;margin-bottom:14px}
+  .rhead .big{font-size:62px;font-weight:800;letter-spacing:-.045em;line-height:1}
+  .rhead .big small{font-size:18px;color:var(--muted);font-weight:600;letter-spacing:0;margin-left:4px}
+  .rhead .sum{margin-top:12px;color:var(--muted);font-size:14px}
+  .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+  @media(max-width:820px){.rgrid{grid-template-columns:1fr}}
+  .rbox{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:20px 22px}
+  .rbox .k{font-size:11.5px;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:12px}
+  .rowline{display:flex;justify-content:space-between;font-size:13.5px;padding:6px 0;color:#3F444C}
+  .rowline b{font-variant-numeric:tabular-nums}
+  .rowline + .rowline{border-top:1px solid var(--line-soft)}
+  .qlist .item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:10px}
+  .qlist .item .qq{font-size:14px;font-weight:650;margin-bottom:8px;line-height:1.5}
+  .qlist .item .mm{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+  .qlist .item .mm span b{color:var(--ink);font-weight:700}
+  .qlist .item.skip{opacity:.55}
+  .advice{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:6px 24px}
+  .advice li{list-style:none;display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--line-soft);font-size:14px;color:#3F444C;line-height:1.75}
+  .advice li:last-child{border-bottom:none}
+  .advice li .n{font-size:12px;font-weight:800;color:var(--accent);flex-shrink:0;width:18px;padding-top:2px}
+  .note{margin-top:18px;background:var(--amber-soft);border:1px solid #EFE6CC;border-radius:11px;padding:16px 20px;font-size:12.5px;color:#5C5235;line-height:1.75}
+  .note b{color:var(--amber)}
+  .center{text-align:center;margin-top:24px}
+
+  /* ---------- 上传 ---------- */
+  .drop{
+    border:2px dashed var(--line);border-radius:12px;padding:28px 20px;text-align:center;
+    cursor:pointer;transition:.18s;background:#FCFBF9;
+  }
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop .di{font-size:20px;color:var(--accent);margin-bottom:4px}
+  .drop .dt{font-size:14px;font-weight:600}
+  .drop .dh{font-size:12px;color:var(--muted);margin-top:6px}
+  .upstatus{font-size:12.5px;color:var(--accent);margin-top:10px;min-height:18px}
+  .upstatus.err{color:var(--rust)}
+  details.paste{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+  details.paste summary{font-size:12.5px;color:var(--muted);cursor:pointer;font-weight:600;list-style:none}
+  details.paste summary::-webkit-details-marker{display:none}
+  details.paste summary::before{content:"＋ ";color:var(--accent)}
+  details.paste[open] summary::before{content:"－ "}
+
+  .rparse{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#FBFAF7;display:none}
+  .rparse.on{display:block}
+  .rparse .rh{font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--accent);margin-bottom:10px}
+  .rparse .stats{display:flex;gap:20px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:12px}
+  .rparse .stats b{color:var(--ink);font-size:15px;letter-spacing:-.02em}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+  .chips span{font-size:11.5px;background:#fff;border:1px solid var(--line);border-radius:5px;padding:3px 9px;color:#3F444C}
+  .rparse .row2{margin-top:12px}
+  .rparse .k2{font-size:10.5px;letter-spacing:.08em;font-weight:700;margin-bottom:6px}
+  .k2.good{color:var(--accent)} .k2.bad{color:var(--rust)}
+  .rparse ul{margin-left:16px;font-size:12.8px;color:#3F444C;line-height:1.8}
+  .neg{color:var(--rust)}
+
+  /* ---------- 复盘 ---------- */
+  .matchscore{display:flex;align-items:baseline;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .matchscore .n{font-size:42px;font-weight:800;letter-spacing:-.035em;line-height:1}
+  .matchscore .n small{font-size:15px;color:var(--muted);font-weight:600;letter-spacing:0}
+  .matchscore .w{font-size:13.5px;color:var(--muted)}
+  table.mt{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);font-size:13px}
+  table.mt th,table.mt td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line-soft);vertical-align:top}
+  table.mt th{font-size:11px;color:var(--muted);background:#FAF9F6;font-weight:700;letter-spacing:.05em}
+  table.mt tr:last-child td{border-bottom:none}
+  table.mt td:first-child{font-weight:600;white-space:nowrap}
+  table.mt td:nth-child(2){color:#3F444C;font-size:12.5px}
+  .st{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:4px;white-space:nowrap}
+  .st.ok{background:var(--accent-soft);color:var(--accent)}
+  .st.weak{background:var(--amber-soft);color:var(--amber)}
+  .st.miss{background:var(--rust-soft);color:var(--rust)}
+  .issuelist{display:flex;flex-direction:column;gap:10px}
+  .issue{background:#fff;border:1px solid var(--line);border-left:3px solid var(--rust);border-radius:9px;padding:15px 18px}
+  .issue.mid{border-left-color:#C08A2E}
+  .issue .ih{font-size:13.5px;font-weight:700;margin-bottom:6px}
+  .issue .ie{font-size:12px;color:var(--muted);margin-bottom:7px}
+  .issue .if{font-size:13px;color:#3F444C;line-height:1.75}
+  .issue .if b{color:var(--accent);font-weight:700}
+
+  @media print{header,.acts,.go{display:none}.report{display:block!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="logo"><b>面谈室</b> · 职能岗 AI 语音面试台</div>
+    <span class="tag" id="phaseTag">待设置</span>
+    <span class="sp"></span>
+    <button class="hbtn" id="btnPrint" disabled>打印报告</button>
+    <button class="hbtn" id="btnRestart" disabled>重新开始</button>
+  </div>
+</header>
+
+<main>
+  <!-- ================= 设置 ================= -->
+  <div class="setup" id="setup">
+    <div class="intro">
+      <h1>把 JD 和简历交给面试官，<br>它会问出真面试会问的东西。</h1>
+      <p>覆盖运营 5 个方向与 6 类职能岗。出题基于简历里的具体项目和 JD 的关键要求，回答过程全程录音，
+      实时检测语速、停顿、语气词和量化表达——这些是面试官在 30 分钟里真正在听的信号。</p>
+    </div>
+
+    <div class="panel">
+      <h3>01 · 先选方向</h3>
+      <label>运营方向</label>
+      <div class="seg" id="dirSeg">
+        <button data-dir="用户运营" class="on">用户运营</button>
+        <button data-dir="内容运营">内容运营</button>
+        <button data-dir="活动运营">活动运营</button>
+        <button data-dir="数据运营">数据运营</button>
+        <button data-dir="电商运营">电商运营</button>
+      </div>
+
+      <label style="margin-top:16px">职能方向</label>
+      <div class="seg" id="funcSeg">
+        <button data-dir="产品经理">产品经理</button>
+        <button data-dir="市场营销">市场营销</button>
+        <button data-dir="人力资源">人力资源</button>
+        <button data-dir="销售商务">销售商务</button>
+        <button data-dir="数据分析">数据分析</button>
+        <button data-dir="财务审计">财务审计</button>
+      </div>
+
+      <label>面试轮次</label>
+      <div class="seg" id="roundSeg">
+        <button data-round="一面" class="on">一面 · 业务面</button>
+        <button data-round="二面">二面 · 总监面</button>
+        <button data-round="HR面">HR 面</button>
+      </div>
+      <p class="hint">一轮不同的面，考察的东西完全不一样：一面抠简历细节和执行能力，二面看行业认知和业务思维，HR 面看动机和稳定性。</p>
+    </div>
+
+    <div class="panel">
+      <h3>02 · 目标岗位 JD</h3>
+      <textarea id="jd" placeholder="把 JD 原文粘进来。出题会抓里面的关键词，比如「社群」「留存」「活动策划」「数据分析」。"></textarea>
+    </div>
+
+    <div class="panel">
+      <h3>03 · 上传简历</h3>
+      <div class="drop" id="drop">
+        <input type="file" id="file" accept=".pdf,.docx,.txt,.md" hidden>
+        <div class="di">↑</div>
+        <div class="dt">拖入简历文件，或点击选择</div>
+        <div class="dh">PDF / DOCX / TXT，不超过 12MB · 全部在本机解析</div>
+      </div>
+      <div class="upstatus" id="upStatus"></div>
+
+      <div class="rparse" id="parseOut"></div>
+
+      <details class="paste">
+        <summary>手动粘贴</summary>
+        <textarea id="cv" placeholder="直接把项目经历粘进来，每段经历一行。" style="height:110px;margin-top:10px"></textarea>
+      </details>
+
+      <p class="hint">解析完全在你的浏览器里完成，文件不会被上传到任何服务器。解析完先给你一份「面试官视角」的简历诊断，再据此出题。</p>
+    </div>
+
+    <div class="panel" style="background:transparent;border:none;padding:0">
+      <button class="go" id="btnStart">开始面试</button>
+      <p class="hint" style="text-align:center;margin-top:12px">
+        需要麦克风权限。建议戴耳机、在安静环境。浏览器会询问是否允许录音。
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= 面试中 ================= -->
+  <div class="room" id="room">
+    <div class="bar">
+      <span id="roundLabel">一面 · 业务面</span>
+      <div class="prog"><i id="progFill"></i></div>
+      <span id="progText">1 / 8</span>
+    </div>
+
+    <div class="qcard">
+      <div class="qn" id="qnum">问题 01</div>
+      <div class="q" id="qtext">—</div>
+      <div class="meta">
+        <span class="chip" id="qtime">建议 90 秒</span>
+        <span class="chip b" id="qdim">考察：—</span>
+        <span class="chip hot" id="qlayer" style="display:none"></span>
+      </div>
+      <div class="intent" id="intentBox">
+        <div class="k">面试官在想什么</div>
+        <p id="intentText">—</p>
+        <div class="k" id="skelK" style="margin-top:14px;display:none">答题骨架</div>
+        <p id="skelText" style="display:none"></p>
+      </div>
+    </div>
+
+    <div class="rec">
+      <div class="top">
+        <span class="dotrec" id="recDot"></span>
+        <span class="timer" id="timer">00:00</span>
+        <span class="tmhint" id="tmHint">点「开始回答」后计时</span>
+      </div>
+      <canvas id="wave" height="76"></canvas>
+      <div class="meters">
+        <div class="m" id="mChars"><div class="k">已说字数</div><div class="v">0<small>字</small></div></div>
+        <div class="m" id="mSpeed"><div class="k">语速</div><div class="v">—</div></div>
+        <div class="m" id="mPause"><div class="k">停顿</div><div class="v">0<small>次</small></div></div>
+        <div class="m" id="mFill"><div class="k">语气词</div><div class="v">0<small>次</small></div></div>
+      </div>
+      <div id="live"><span class="ph">语音识别结果会实时出现在这里。如果一直空白，说明当前浏览器不支持语音识别，可以改用文字作答。</span></div>
+
+      <div class="acts">
+        <button class="btn primary" id="btnRec">开始回答</button>
+        <button class="btn ghost" id="btnIntent">面试官在想什么</button>
+        <button class="btn ghost" id="btnSkip" style="margin-left:auto">跳过这题</button>
+      </div>
+      <div class="err" id="errBox"></div>
+    </div>
+
+    <div class="fb" id="fb">
+      <div class="head">
+        <div>
+          <div style="font-size:11px;letter-spacing:.1em;color:var(--muted);font-weight:700;margin-bottom:4px">本题反馈</div>
+          <div class="score"><span id="fbScore">0</span><small>/ 100</small></div>
+        </div>
+        <button class="btn primary" id="btnNext">下一题 →</button>
+      </div>
+      <div class="grid">
+        <div class="box"><div class="k">表达层面</div><ul id="fbVoice"></ul></div>
+        <div class="box"><div class="k">内容层面</div><ul id="fbContent"></ul></div>
+      </div>
+      <div class="follow">
+        <div class="k">面试官接下来大概率会追</div>
+        <div id="fbFollow"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 报告 ================= -->
+  <div class="report" id="report">
+    <div class="rhead">
+      <div class="lb">面试总评</div>
+      <div class="big"><span id="rScore">0</span><small>/ 100</small></div>
+      <div class="sum" id="rSum">—</div>
+    </div>
+
+    <div style="margin-bottom:26px">
+      <div class="k" style="font-size:11.5px;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:12px">一 · 简历与岗位的匹配度</div>
+      <div class="matchscore">
+        <span class="n"><span id="matchNum">—</span><small> / 100</small></span>
+        <span class="w" id="matchWord"></span>
+      </div>
+      <div style="border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:10px">
+        <table class="mt" id="matchTable">
+          <thead><tr><th>岗位要求</th><th>简历里的证据</th><th>判定</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="rbox" id="matchNotes" style="padding:16px 20px"></div>
+    </div>
+
+    <div style="margin-bottom:26px">
+      <div class="k" style="font-size:11.5px;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:12px">二 · 面试中出现的问题</div>
+      <div class="issuelist" id="issueList"></div>
+    </div>
+
+    <div style="margin-bottom:26px">
+      <div class="k" style="font-size:11.5px;letter-spacing:.08em;color:var(--accent);font-weight:700;margin-bottom:12px">三 · 数字风险分级</div>
+      <div id="numRisk"></div>
+    </div>
+
+    <div class="rgrid">
+      <div class="rbox">
+        <div class="k">表达指标</div>
+        <div class="rowline"><span>平均语速</span><b id="rSpeed">—</b></div>
+        <div class="rowline"><span>停顿次数</span><b id="rPause">—</b></div>
+        <div class="rowline"><span>语气词密度</span><b id="rFill">—</b></div>
+        <div class="rowline"><span>平均单题时长</span><b id="rDur">—</b></div>
+      </div>
+      <div class="rbox">
+        <div class="k">内容指标</div>
+        <div class="rowline"><span>量化表达</span><b id="rNum">—</b></div>
+        <div class="rowline"><span>STAR 完整度</span><b id="rStar">—</b></div>
+        <div class="rowline"><span>有效回答</span><b id="rDone">—</b></div>
+        <div class="rowline"><span>跳过题目</span><b id="rSkip">—</b></div>
+      </div>
+    </div>
+
+    <div class="k" style="font-size:11.5px;letter-spacing:.08em;color:var(--accent);font-weight:700;margin:22px 0 12px">逐题记录</div>
+    <div class="qlist" id="rList"></div>
+
+    <div class="k" style="font-size:11.5px;letter-spacing:.08em;color:var(--accent);font-weight:700;margin:22px 0 12px">下一步改这三件事</div>
+    <div class="advice"><ul id="rAdvice"></ul></div>
+
+    <div class="note">
+      <b>这个工具能判断什么 ·</b> 它能客观测出语速、停顿、语气词、回答时长，以及你的话里有多少量化信息。
+      <b>它不能判断什么 ·</b> 它不理解你答案的业务含金量——一个语速完美的平庸回答，在这里可能比一个磕巴但深刻的回答得分高。
+      把它当体检，不当评委。
+    </div>
+
+    <div class="center">
+      <button class="btn ghost" id="btnAgain">再练一次</button>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ============ 状态 ============ */
+const S = {
+  dir: "用户运营",
+  round: "一面",
+  jd: "",
+  cvText: "",
+  analysis: null,
+  qs: [],
+  idx: 0,
+  results: [],
+  cur: null,
+};
+
+const $ = (id) => document.getElementById(id);
+
+/* 直接用 file:// 双击打开时，整页拦住，告诉他去点启动脚本 */
+(function guardFileProtocol(){
+  if (location.protocol !== "file:") return;
+  var box = document.createElement("div");
+  box.setAttribute("style", "position:fixed;inset:0;z-index:9999;background:#F5F4F0;display:flex;align-items:center;justify-content:center;padding:24px;font-family:'PingFang SC','Microsoft YaHei',sans-serif;");
+  box.innerHTML = '<div style="max-width:540px;background:#fff;border:1px solid #E3DFD6;border-radius:16px;padding:36px 34px;">'
+    + '<div style="font-size:12px;letter-spacing:.14em;color:#B4552D;font-weight:700;margin-bottom:14px">这个方式打不开</div>'
+    + '<div style="font-size:21px;font-weight:800;line-height:1.5;margin-bottom:16px;color:#14161A">不要双击 index.html</div>'
+    + '<div style="font-size:14px;color:#4A5058;line-height:1.9">'
+    + '浏览器规定：只有 <b>https</b> 或 <b>localhost</b> 才允许使用麦克风。'
+    + '直接双击打开的是本地文件，录音权限一定被拒绝，PDF 简历也解析不了。'
+    + '<br><br>请回到文件夹，双击 <b style="color:#2F5D50">启动.bat</b>，浏览器会自己打开。'
+    + '</div></div>';
+  document.body.appendChild(box);
+})();
+
+/* ============ 题库 ============ */
+const BANK = {
+  open: [
+    { q: "先用 90 秒介绍一下你自己，重点讲和运营岗最相关的两段经历。", time: 90, dim: "自我介绍与岗位贴合度",
+      intent: "自我介绍是最容易被浪费的 90 秒。面试官想听的不是履历复述，而是「你为什么适合这个岗位」。绝大多数人在这里讲完学校、专业、兴趣，就结束了——没有一句和 JD 有关。" },
+    { q: "你为什么想做运营？为什么是我们这个方向？", time: 60, dim: "动机与认知",
+      intent: "这题在筛「是不是广撒网」。说「我喜欢和人打交道」「运营能锻炼综合能力」基本等于没答。面试官想听的是：你对这个岗位日常在做什么有具体认知。" }
+  ],
+  resume: [
+    { q: "你简历里写了「{P}」，先说一下这件事当时的数据基线是多少？你接手的时候最差的指标是哪个？", time: 120, dim: "项目真实性与数据感",
+      intent: "面试官的「三问试探」：哪个环节、当时多差、现在多少。答不上来就会被判定为经历空洞化——简历上的数字是不是你亲眼见过的，一问就知道。" },
+    { q: "这件事里，哪些是你亲自做的，哪些是团队做的？你的权限边界在哪？", time: 90, dim: "个人贡献",
+      intent: "简历最普遍的包装是把团队成果写成个人成果。面试官不是要否定你，是要知道你独立能做到哪一步——这决定进来之后敢不敢把事交给你。" },
+    { q: "如果这个项目重来一次，你最后悔的一个决策是什么？", time: 90, dim: "复盘深度",
+      intent: "这是资深面试官最爱问、也最能筛人的题。回答「没什么遗憾、进展很顺利」的人，通常会被继续追 ROI 和复购率，追到答不上来为止。会复盘的人承认代价。" },
+    { q: "你刚才说的这个提升，是怎么算出来的？口径是什么？", time: 75, dim: "数据严谨性",
+      intent: "「留存提升 30%」这种话，面试官心里立刻会算：基数多大、周期多长、有没有对照组、是不是版本红利。讲不清口径，数字就是负资产。" },
+    { q: "这个项目里，哪一次是搞砸了的？后来加了什么机制防止再犯？", time: 120, dim: "翻车与复盘",
+      intent: "这是最难编的一题。真做过的人一定有具体的一次翻车，而且能说出事后加了什么机制；没做过的人只能讲「挺顺利」「没什么问题」。",
+      skel: "讲清：出了什么问题 → 我当时哪里判断错了 → 造成什么后果 → 后来加了什么机制。" }
+  ],
+  byDir: {
+    "用户运营": [
+      { q: "如果次日留存从 35% 掉到 20%，你会怎么排查？先说你会看哪三个数。", time: 120, dim: "指标归因",
+        intent: "考的是排查路径而不是答案。合格的回答会先分层——新老用户、渠道、版本、机型，再定位是拉新质量变了还是产品变了。上来就说「优化体验」的，没有指标体系。" },
+      { q: "你会怎么把一个新用户变成愿意主动推荐的人？", time: 90, dim: "用户生命周期与激励设计",
+        intent: "看你能不能把「推荐」拆成可运营的动作：什么时刻给激励、给谁、给什么、怎么防止只薅不推。" },
+      { q: "你怎么给用户分层？分完之后每一层分别做什么？", time: 100, dim: "精细化运营",
+        intent: "分层不是画个 RFM 图就完了。面试官想听的是：分层的依据、每层的策略、以及你怎么验证策略有效。" }
+    ],
+    "内容运营": [
+      { q: "给你一个从 0 开始的账号，前 30 天你会怎么排？", time: 120, dim: "起号逻辑",
+        intent: "起号是最能看出真做没做过的题。面试官会听四件事：定位怎么定、选题从哪来、冷启动第一批人从哪来、数据不好时改什么。" },
+      { q: "一条内容数据不好，你怎么判断是选题问题、封面问题，还是分发问题？", time: 100, dim: "内容归因",
+        intent: "大多数人只会说「再发几条试试」。会做的人有拆解顺序：先看曝光（分发），再看点击率（封面标题），再看完播和互动（内容本身）。" },
+      { q: "你怎么判断一个选题值不值得做？", time: 90, dim: "选题判断力",
+        intent: "考的是有没有自己的选题方法论，还是纯靠感觉和追热点。" }
+    ],
+    "活动运营": [
+      { q: "给你 5 万预算做一个拉新活动，你会怎么设计？", time: 150, dim: "活动全案能力",
+        intent: "完整答案要覆盖：目标怎么定、预算怎么分、玩法怎么选、风控怎么做、复盘看什么指标。缺任何一块都说明没独立做过活动。" },
+      { q: "你怎么保证活动来的人不是羊毛党？", time: 90, dim: "风控意识",
+        intent: "这题是活动的照妖镜。没做过活动的人想不到风控，做过的人会讲门槛、频次、奖励发放节奏和事后清洗。" },
+      { q: "一个活动上线三天，参与率远低于预期，你会怎么处理？", time: 100, dim: "临场调整",
+        intent: "看你是硬扛到期还是能快速定位并调整。好的回答会说清楚判断依据和止损线。" }
+    ],
+    "数据运营": [
+      { q: "你怎么定义「这个活动做得好」？给我三个指标和一个反指标。", time: 120, dim: "指标定义",
+        intent: "反指标是分水岭。只会堆正向指标的人没被数据坑过；能说出反指标（比如拉新带来的低质用户、短期冲高后留存崩塌）的人做过真实复盘。" },
+      { q: "你怎么判断一个指标的变化是噪音还是真的变了？", time: 100, dim: "统计直觉",
+        intent: "考的是会不会被日常波动骗。合格答案会提样本量、周期、对照和历史波动区间。" },
+      { q: "业务方给了你一个模糊的需求「看看最近数据为什么不好」，你怎么接？", time: 100, dim: "需求拆解",
+        intent: "考的是把模糊需求变成可执行分析的能力，而不是直接跑数交差。" }
+    ],
+    "电商运营": [
+      { q: "一个商品详情页转化率只有 1.2%，行业均值 1.8%，你怎么拆？", time: 120, dim: "转化归因",
+        intent: "看你会不会把转化拆成流量质量 × 页面说服力 × 价格竞争力，而不是一句「优化详情页」。" },
+      { q: "你怎么算一个活动值不值得做？", time: 100, dim: "ROI 意识",
+        intent: "要听到 ROI 的完整算法：投入、GMV、毛利、退款、复购，而不是只看销售额。" },
+      { q: "大促期间库存和流量都不够，你怎么分配？", time: 100, dim: "资源配置",
+        intent: "压力题。考的是有没有优先级判断框架，以及敢不敢做取舍。" }
+    ]
+  },
+  scene: [
+    { q: "领导让你做一件你没做过、也没人教的事，你怎么开始？", time: 120, dim: "结构化拆解",
+      intent: "这是真实面试里的高频情景题。面试官想听的是你的起步动作：拆目标、找参照、定 MVP、设验证点——而不是「我会努力学」。" },
+    { q: "如果给你的方案和你的直属 leader 的判断不一致，你会怎么办？", time: 90, dim: "协作与向上沟通",
+      intent: "看你是硬顶、顺从，还是能拿出证据推动。好的回答会落到「先用小成本验证，再用数据说话」。" }
+  ],
+  hr: [
+    { q: "为什么选运营？你未来三年想成为什么样的运营？", time: 90, dim: "职业规划",
+      intent: "HR 在筛稳定性。回答「想多尝试」会被判定留不住；回答得太宏大又会显得不落地。" },
+    { q: "你目前还面了哪些公司？如果都给你 offer 你怎么选？", time: 75, dim: "意愿度",
+      intent: "这是意愿度测试。回避或说「都行」会减分，诚实且有逻辑的排序反而加分。" }
+  ]
+};
+
+/* ============ 职能岗题库 ============ */
+const EXTRA_FUNCS = {
+  "产品经理": [
+    { q: "用户跑来说「我要 A 功能」，你会怎么判断该不该做？", time: 120, dim: "需求判断", layer: 2, hot: true,
+      intent: "考的是能不能把「用户说的方案」翻译回「他遇到的问题」。上来就答做或不做的，说明没有需求分析框架。",
+      skel: "先问场景和发生频次，再看他现在拿什么替代，最后换算成影响面 × 收益 × 成本。" },
+    { q: "新功能上线两周，数据没起来，你从哪儿开始查？", time: 120, dim: "数据归因", layer: 3, hot: true,
+      intent: "顺序就是能力。先怀疑埋点和口径，还是先怀疑用户不喜欢，两种人做出来的是两个产品。",
+      skel: "先对埋点和口径；再看漏斗哪一步掉；最后才谈需求本身成不成立。" },
+    { q: "研发说这个做不了，但你认为必须做，怎么办？", time: 90, dim: "跨团队协作", layer: 5,
+      intent: "看你是拿职级压人，还是能拆问题。真实冲突里，能拆出最小可行版本的人才会被尊重。",
+      skel: "先问清卡在哪：工期、技术还是优先级；再拆成最小版本先上；用数据说服而不是用态度。" }
+  ],
+  "市场营销": [
+    { q: "给你 5 万预算给一个新品做推广，你怎么分配？", time: 150, dim: "活动全案", layer: 2, hot: true,
+      intent: "考的不是创意，是结构：目标、渠道、内容钩子、预算比例、衡量口径。缺哪块就知道你没独立做过投放。",
+      skel: "先定目标（曝光还是转化）；再选两到三个渠道并说明理由；最后给预算比例和衡量指标。" },
+    { q: "一条内容投出去没效果，你怎么判断是素材问题还是渠道问题？", time: 100, dim: "归因", layer: 3, hot: true,
+      intent: "会做投放的人第一反应是拆漏斗：曝光够不够、点击率低不低、转化断在哪。不会的人只会说「换一条试试」。",
+      skel: "先看曝光量（渠道给没给量）；再看点击率（素材行不行）；最后看转化（落地页或承接）。" },
+    { q: "老板问「这笔品牌投放值不值」，你怎么答？", time: 90, dim: "效果衡量", layer: 4,
+      intent: "品牌投放没有直接转化，考的是你能不能给出可接受的替代指标，而不是一句「提升品牌认知」。",
+      skel: "承认品牌投放不能直接算 ROI；给替代指标（搜索指数、认知度调研、自然流量结构）；说明预算占比和止损线。" }
+  ],
+  "人力资源": [
+    { q: "一个岗位挂了两周，来面试的人很少，你会从哪几个环节查？", time: 120, dim: "招聘漏斗", layer: 2, hot: true,
+      intent: "招聘是标准漏斗：曝光 → 投递 → 邀约 → 到面 → 通过。说不清漏斗的人，其实只会「再发一遍 JD」。",
+      skel: "拆漏斗逐层看：曝光量、投递率、邀约到面率、到面率、通过率，找出低于基线的那一层。" },
+    { q: "除了看履历，你怎么判断一个人适不适合这个岗位？", time: 90, dim: "识人", layer: 3,
+      intent: "考的是有没有岗位画像，而不是凭感觉。做过招聘的人会说清「这个岗位成败靠哪两三种行为」。",
+      skel: "先给出这个岗位的关键行为（不是素质词）；再用结构化问题问过去的具体行为；最后看与团队互补性。" },
+    { q: "业务方要你一周内招到市面上没有的人，你怎么沟通？", time: 90, dim: "向上协作", layer: 5,
+      intent: "这是压力题，看你会不会硬顶或全盘答应。好答案是重新定义问题，而不是表态。",
+      skel: "先接住需求；再用市场数据说明为什么难；然后给三个替代方案（降要求、内部转岗、项目制外包）。" }
+  ],
+  "销售商务": [
+    { q: "给你一个从没接触过的客户，第一通电话你会怎么开口？", time: 90, dim: "开场", layer: 2, hot: true,
+      intent: "考的是你有没有真实的电话经验。背话术的人一开口就是公司介绍，做过的人先找共同锚点。",
+      skel: "一句话说清我是谁、为什么找你（具体依据）；再给一个对方可能关心的问题；最后约一个具体时间。" },
+    { q: "客户说「你们太贵了」，你怎么接？", time: 90, dim: "异议处理", layer: 5, hot: true,
+      intent: "最容易被问穿的一题。直接降价说明你没有价值主张；只会讲性价比说明没听清对方的比较基准。",
+      skel: "先问「和哪家比、贵多少」；再拆价值（帮他省了什么、多赚了什么）；最后给分层方案，不轻易降单价。" },
+    { q: "一个客户跟了三个月还没签，继续跟还是放弃？", time: 90, dim: "取舍", layer: 4,
+      intent: "看有没有判断标准。答「再跟跟看」说明全靠感觉；答「放弃」说明没有沉没成本意识。",
+      skel: "给判断标准：预算是否确认、决策人是否见过、卡在哪一步；再用时间占比决定投入。" }
+  ],
+  "数据分析": [
+    { q: "业务方说「最近数据不好」，你会怎么接这个需求？", time: 100, dim: "需求拆解", layer: 2, hot: true,
+      intent: "模糊需求是数据分析的日常。优秀的人会先把它变成可检验的问题，而不是直接跑数交差。",
+      skel: "先问「不好」指哪个指标、从什么时候开始；再确认口径；最后拆维度找落点。" },
+    { q: "某个指标突然涨了 30%，你怎么判断是真涨还是假涨？", time: 100, dim: "归因", layer: 3, hot: true,
+      intent: "先查埋点还是先讲故事，是分水岭。假涨最常见的原因：口径改了、渠道结构变了、样本太小。",
+      skel: "先核查口径和埋点；再看是不是某渠道或版本带来的结构变化；最后看能否复现、样本量够不够。" },
+    { q: "你分析出一个结论，但业务方不认，怎么办？", time: 90, dim: "影响力", layer: 5,
+      intent: "数据岗最难的不是跑数，是让人信。考的是你能不能把结论翻译成业务听得懂、敢用的语言。",
+      skel: "先确认分歧在哪（数据还是判断）；再用最小验证实验代替争论；最后把结论落成可执行的建议。" }
+  ],
+  "财务审计": [
+    { q: "业务部门来报销一笔说不清用途的费用，你怎么处理？", time: 90, dim: "合规", layer: 2, hot: true,
+      intent: "看你是当场拒绝还是推给上级。财务岗要的是「有原则且能推进」，不是当路障。",
+      skel: "先说明缺什么凭证、依据哪条制度；再给可行路径（补什么材料、谁审批）；最后留痕。" },
+    { q: "怎么从报表里判断一条业务线在亏钱？", time: 120, dim: "财务分析", layer: 3,
+      intent: "考的是毛利率、费用分摊、现金流三个层次。只会看净利润的人，看不到亏在哪儿。",
+      skel: "先看毛利是否为正；再看分摊后的费用；最后看现金流和账期，判断是真亏还是账期拖的。" },
+    { q: "老板说「灵活一点」，要你做一笔擦边的账，你怎么应对？", time: 90, dim: "原则", layer: 5, hot: true,
+      intent: "这不是考你会不会妥协，是考你有没有边界感，以及能不能在不翻脸的前提下守住底线。",
+      skel: "先明确说清风险和责任归属；再给合规的替代方案（提前确认、调整口径、走特批）；不私下处理。" }
+  ]
+};
+
+function bankOf(dir){
+  return BANK.byDir[dir] || EXTRA_FUNCS[dir] || BANK.byDir["用户运营"];
+}
+
+/* ============ 简历解析与诊断 ============ */
+const LF = String.fromCharCode(10);
+
+const KW_GROUPS = [
+  { name: "数据分析", need: /数据分析|指标体系|归因|看数|报表|SQL|BI/i, ev: /数据|指标|归因|复盘|Excel|SQL|留存|转化|打开率|ROI/i },
+  { name: "用户增长", need: /用户增长|拉新|留存|促活|转化|复购|召回|新增/, ev: /拉新|留存|促活|转化|复购|召回|新增|涨粉|注册/ },
+  { name: "内容运营", need: /内容运营|选题|文案|短视频|账号|笔记|公众号|小红书/, ev: /内容|选题|文案|账号|公众号|小红书|阅读|涨粉|笔记/ },
+  { name: "活动策划", need: /活动策划|大促|营销|玩法|拉新活动/, ev: /活动|策划|大促|玩法|促销|清仓|裂变/ },
+  { name: "社群私域", need: /社群|私域|企微|微信群|社区/, ev: /社群|私域|微信群|社区/ },
+  { name: "跨部门协作", need: /跨部门|协作|沟通|对接|推动/, ev: /协作|对接|推动|沟通|开发|设计|技术/ },
+  { name: "工具能力", need: /Excel|SQL|Python|BI|Tableau|神策|Growing/i, ev: /Excel|SQL|Python|BI|Tableau|Figma|数据透视/i }
+];
+
+function toLines(t){
+  return t.split(LF).map(s => s.split(String.fromCharCode(13)).join("").trim()).filter(Boolean);
+}
+
+function analyzeResume(jd, cv){
+  const lines = toLines(cv);
+  const sents = cv.split(/[。；;！!？?]/).map(s => s.trim()).filter(s => s.length > 4);
+  const numSents = sents.filter(s => /[0-9]/.test(s) && s.length >= 12 && !/电话|邮箱|手机|@/.test(s));
+  const strongSents = numSents.filter(s => /(提升|增长|涨|达到|完成|注册|留存|阅读|转化|GMV|ROI|从[0-9])/.test(s));
+
+  const projects = [];
+  lines.forEach(l => {
+    if (/电话|邮箱|手机|@|简历|本科|硕士|博士|届/.test(l)) return;
+    const sep = l.indexOf("｜") >= 0 || l.indexOf("|") >= 0;
+    const dated = /20[0-9][0-9]/.test(l);
+    const role = /实习|项目|运营|助理|专员|产品/.test(l);
+    if (sep && (dated || role) && l.length < 48){
+      const name = l.split(/[｜|]/)[0].trim();
+      if (name.length >= 3 && name.length <= 30 && projects.indexOf(name) < 0 && projects.length < 5) projects.push(name);
+    }
+  });
+
+  const evPool = lines.filter(l =>
+    l.indexOf("｜") < 0 && l.indexOf("|") < 0 &&
+    !/电话|邮箱|手机|@|本科|硕士|博士|届|简历/.test(l)
+  );
+
+  const kw = KW_GROUPS.map(g => {
+    const need = g.need.test(jd || "");
+    const evLine = evPool.filter(l => g.ev.test(l))[0] || "";
+    const evNum = evPool.filter(l => g.ev.test(l) && /[0-9]/.test(l))[0] || "";
+    let status = "none";
+    if (need && evNum) status = "ok";
+    else if (need && evLine) status = "weak";
+    else if (need) status = "miss";
+    else if (evLine) status = "extra";
+    return { name: g.name, need: need, status: status, ev: evLine };
+  }).filter(k => k.need || k.status === "extra");
+
+  const reqs = kw.filter(k => k.need);
+  const score = reqs.length
+    ? Math.round(reqs.reduce((a, k) => a + (k.status === "ok" ? 1 : k.status === "weak" ? 0.5 : 0), 0) / reqs.length * 100)
+    : 0;
+
+  const risks = [];
+  if (numSents.length >= 2 && !/(基线|当时|原来|从[0-9]|提升到|降到|涨到)/.test(cv))
+    risks.push("数字不少，但几乎没有「基线」。面试官一定会问：做之前是多少？没有基线，涨幅就是空话。");
+  if (/(参与|协助|配合|支持)/.test(cv) && !/(主导|负责|独立|牵头)/.test(cv))
+    risks.push("大量出现「参与 / 协助」，看不到你独立负责的部分。这是最容易被追问到崩的一条。");
+  if (!/(复盘|优化|迭代|调整|改进|总结)/.test(cv))
+    risks.push("全篇没有「复盘 / 优化 / 迭代」，只写了做了什么，没写从中学到什么。");
+  if (/(Excel|SQL|Python|Tableau)/i.test(cv) && !numSents.some(s => /(Excel|SQL|Python|数据)/i.test(s)))
+    risks.push("技能区写了工具，但经历里找不到用它做过什么。面试官会当场验证。");
+  if (!projects.length)
+    risks.push("没识别出清晰的项目标题。建议每段经历都用「项目名 ｜ 角色 ｜ 时间」开头，否则面试官找不到抓手。");
+  if (risks.length === 0)
+    risks.push("没发现明显的结构问题。这时竞争点不在简历，在你能不能扛住追问。");
+
+  return { lines: lines, sents: sents, numSents: numSents, strongSents: strongSents, projects: projects, kw: kw, reqs: reqs, score: score, risks: risks, chars: cv.length };
+}
+
+function renderAnalysis(a){
+  const box = $("parseOut");
+  if (!a){ box.classList.remove("on"); box.innerHTML = ""; return; }
+  const okN = a.reqs.filter(k => k.status === "ok").length;
+  let h = '<div class="rh">面试官视角 · 简历诊断</div>'
+    + '<div class="stats">'
+    + '<span><b>' + a.projects.length + '</b> 段经历</span>'
+    + '<span><b>' + a.numSents.length + '</b> 处量化</span>'
+    + '<span><b>' + a.chars + '</b> 字</span>'
+    + (a.reqs.length ? '<span>JD 命中 <b>' + okN + '/' + a.reqs.length + '</b></span>' : '')
+    + '</div>';
+  if (a.projects.length)
+    h += '<div class="chips">' + a.projects.map(p => '<span>' + p + '</span>').join("") + '</div>';
+  if (a.reqs.length){
+    h += '<div class="row2"><div class="k2 good">JD 要什么 · 你写了什么</div><ul>'
+      + a.reqs.map(k => '<li>' + k.name + '：'
+          + (k.status === "ok" ? "有具体证据" : k.status === "weak" ? "提到过，但没有数字" : '<span class="neg">简历里找不到</span>')
+          + '</li>').join("")
+      + '</ul></div>';
+  }
+  const withBase = a.numSents.filter(s => /(从\s*[0-9]|到\s*[0-9]|占|其中|对比|相比|总共|基数)/.test(s)).length;
+  const crash = /(失败|翻车|踩坑|搞砸|没做好|返工|重做)/.test(S.cvText) ? "有" : "没有";
+  const generic = (S.cvText.match(/负责|参与|协助|配合|优化|提升|推进/g) || []).length;
+  h += '<div class="row2"><div class="k2 bad">面试官只认三样</div><ul>'
+    + '<li>数字口径：' + a.numSents.length + ' 处数字，其中 ' + withBase + ' 处带口径（基线 / 周期 / 对比）</li>'
+    + '<li>一次翻车：' + (crash === "有" ? "有" : '<span class="neg">没有</span>') + ' —— 真做过的人一定翻过车，这条缺了最可疑</li>'
+    + '<li>内部词汇：通用词 ' + generic + ' 处，JD 原生词命中 ' + okN + ' 个</li>'
+    + '</ul></div>';
+  h += '<div class="row2"><div class="k2 bad">会被下刀的地方</div><ul>'
+     + a.risks.map(r => '<li>' + r + '</li>').join("") + '</ul></div>';
+  box.innerHTML = h;
+  box.classList.add("on");
+}
+
+/* ============ 出题 ============ */
+function buildQuestions(dir, round, analysis){
+  const out = [];
+  const push = (item, tag) => out.push(Object.assign({ tag: tag }, item));
+  const projs = (analysis && analysis.projects) || [];
+  const nums = (analysis && analysis.strongSents && analysis.strongSents.length)
+    ? analysis.strongSents
+    : ((analysis && analysis.numSents) || []);
+
+  if (round === "HR面"){
+    push(BANK.open[1], "开场");
+    push(BANK.hr[0], "规划");
+    push(BANK.hr[1], "意愿");
+    const db0 = bankOf(dir);
+    push(db0[0], "专业");
+    push(BANK.scene[1], "协作");
+    push(BANK.resume[2], "复盘");
+    return out;
+  }
+
+  push(BANK.open[0], "开场");
+
+  if (projs.length){
+    const r = BANK.resume[0];
+    push(Object.assign({}, r, { q: r.q.replace("{P}", projs[0]) }), "简历");
+  } else {
+    push(Object.assign({}, BANK.resume[0], { q: "讲一个你最有代表性的项目：当时的问题是什么、你做了什么、结果是多少？" }), "简历");
+  }
+
+  if (nums.length){
+    const snip = nums[0].length > 28 ? nums[0].slice(0, 28) + "……" : nums[0];
+    push({ q: "你简历里写「" + snip + "」，这个数字是怎么算出来的？用的什么口径、统计周期多长？",
+           time: 90, dim: "数据严谨性",
+           intent: "这是最直接的证伪题。真的经手过这个数字的人，能立刻说出分子分母和统计周期；只是听说或照着写的人，会开始绕。" }, "简历");
+  }
+
+  push(BANK.resume[1], "简历");
+  push(BANK.resume[4], "简历");
+
+  const db = bankOf(dir);
+  for (let i = 0; i < 3 && i < db.length; i++) push(db[i], "专业");
+
+  if (round === "二面") push(BANK.resume[2], "复盘");
+  else push(BANK.scene[0], "情景");
+
+  return out;
+}
+
+/* ============ 语音 ============ */
+let audioCtx = null, analyser = null, stream = null, rafId = 0;
+let recognition = null, recOn = false;
+let rmsBuf = [];
+let silenceStart = 0, pauseCount = 0, longestPause = 0, speaking = false;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function fmt(n){ return n < 10 ? "0" + n : "" + n; }
+
+function drawIdle(){
+  const c = $("wave"), ctx = c.getContext("2d");
+  const w = c.width, h = c.height;
+  c.width = c.clientWidth * (window.devicePixelRatio || 1);
+  c.height = 76 * (window.devicePixelRatio || 1);
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.strokeStyle = "#E3DFD6"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, c.height / 2); ctx.lineTo(c.width, c.height / 2); ctx.stroke();
+}
+
+function drawWave(){
+  const c = $("wave"), ctx = c.getContext("2d");
+  if (c.width !== c.clientWidth * (window.devicePixelRatio || 1)){
+    c.width = c.clientWidth * (window.devicePixelRatio || 1);
+    c.height = 76 * (window.devicePixelRatio || 1);
+  }
+  const w = c.width, h = c.height, mid = h / 2;
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "#E3DFD6"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(w, mid); ctx.stroke();
+
+  const bars = 90, bw = w / bars;
+  ctx.fillStyle = "#2F5D50";
+  for (let i = 0; i < bars; i++){
+    const v = rmsBuf[rmsBuf.length - bars + i] || 0;
+    const amp = Math.min(1, v * 9) * (mid - 3);
+    const x = i * bw;
+    ctx.globalAlpha = 0.25 + Math.min(1, v * 9) * 0.75;
+    ctx.fillRect(x + 1, mid - amp, Math.max(1.5, bw * 0.55), amp * 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function startMeter(){
+  const arr = new Uint8Array(analyser.fftSize);
+  const loop = () => {
+    analyser.getByteTimeDomainData(arr);
+    let sum = 0;
+    for (let i = 0; i < arr.length; i++){ const d = (arr[i] - 128) / 128; sum += d * d; }
+    const rms = Math.sqrt(sum / arr.length);
+    rmsBuf.push(rms);
+    if (rmsBuf.length > 300) rmsBuf.shift();
+
+    const now = Date.now();
+    if (rms > 0.025){
+      if (!speaking){ speaking = true; if (silenceStart) { const d = (now - silenceStart) / 1000; if (d > 1.0){ pauseCount++; longestPause = Math.max(longestPause, d);} silenceStart = 0; } }
+      silenceStart = 0;
+    } else {
+      if (!silenceStart) silenceStart = now;
+      if (speaking && (now - silenceStart) > 800){ speaking = false; }
+    }
+    drawWave();
+    rafId = requestAnimationFrame(loop);
+  };
+  loop();
+}
+
+function stopMeter(){
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+}
+
+/* ============ ASR ============ */
+let finalText = "", interimText = "";
+
+function initASR(){
+  if (!SR) return null;
+  const r = new SR();
+  r.lang = "zh-CN";
+  r.continuous = true;
+  r.interimResults = true;
+  r.onresult = (e) => {
+    let itm = "";
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalText += t;
+      else itm += t;
+    }
+    interimText = itm;
+    renderLive();
+    updMeters();
+  };
+  r.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") showErr("语音识别被拒绝。可以继续录音，但字幕和语速指标不可用。");
+    else if (e.error === "network") showErr("语音识别服务连不上（部分网络环境会这样）。录音和停顿检测仍然可用，语速指标不可用。");
+  };
+  r.onend = () => { if (recOn){ try { r.start(); } catch(e){} } };
+  return r;
+}
+
+function renderLive(){
+  const txt = (finalText + interimText).trim();
+  if (!txt){ $("live").innerHTML = '<span class="ph">正在听…</span>'; return; }
+  $("live").innerHTML = finalText + (interimText ? '<span class="interim">' + interimText + "</span>" : "");
+}
+
+function countChars(t){
+  return (t.replace(/[\s，。、！？；：「」""''（）,.!?;:]/g, "")).length;
+}
+
+function countFillers(t){
+  const m = t.match(/嗯|呃|额|啊|那个|就是说|这个/g);
+  return m ? m.length : 0;
+}
+
+function countNums(t){
+  const m = t.match(/\d+(\.\d+)?%?|\d+(\.\d+)?/g);
+  return m ? m.length : 0;
+}
+
+function elapsed(){ return S.cur ? (Date.now() - S.cur.t0) / 1000 : 0; }
+
+function updMeters(){
+  const dur = elapsed();
+  const chars = countChars(finalText + interimText);
+  $("mChars").querySelector(".v").innerHTML = chars + "<small>字</small>";
+
+  let sp = null;
+  if (dur > 8 && chars > 12) sp = Math.round(chars / dur * 60);
+  const spEl = $("mSpeed");
+  spEl.querySelector(".v").innerHTML = sp ? sp + "<small>字/分</small>" : "—";
+  spEl.className = "m" + (sp ? (sp > 260 ? " warn" : (sp >= 150 && sp <= 240 ? " ok" : "")) : "");
+
+  const pEl = $("mPause");
+  pEl.querySelector(".v").innerHTML = pauseCount + "<small>次</small>";
+  pEl.className = "m" + (dur > 30 && pauseCount > Math.max(3, dur / 20) ? " warn" : "");
+
+  const fEl = $("mFill");
+  const f = countFillers(finalText + interimText);
+  const dens = dur > 10 ? f / dur * 60 : 0;
+  fEl.querySelector(".v").innerHTML = f + "<small>次</small>";
+  fEl.className = "m" + (dens > 8 ? " warn" : (f > 0 ? "" : " ok"));
+}
+
+/* ============ 面试流程 ============ */
+function renderQuestion(){
+  const q = S.qs[S.idx];
+  if (!q) return finish();
+  S.cur = { t0: 0, started: false, dur: 0, text: "", chars: 0, speed: null, pause: 0, longest: 0, fill: 0, nums: 0 };
+  finalText = ""; interimText = ""; rmsBuf = []; pauseCount = 0; longestPause = 0; speaking = false; silenceStart = 0;
+
+  $("qnum").textContent = "问题 " + fmt(S.idx + 1);
+  $("qtext").textContent = q.q;
+  $("qtime").textContent = "建议 " + q.time + " 秒";
+  $("qdim").textContent = "考察：" + q.dim;
+  const ql = $("qlayer");
+  if (q.layer){
+    ql.style.display = "";
+    ql.textContent = "第 " + q.layer + " 层" + (q.hot ? " · 🔴 高危" : "");
+  } else {
+    ql.style.display = "none";
+  }
+  if (q.skel){
+    $("skelK").style.display = "";
+    $("skelText").style.display = "";
+    $("skelText").textContent = q.skel;
+  } else {
+    $("skelK").style.display = "none";
+    $("skelText").style.display = "none";
+  }
+  $("intentText").textContent = q.intent;
+  $("intentBox").classList.remove("on");
+  $("progText").textContent = (S.idx + 1) + " / " + S.qs.length;
+  $("progFill").style.width = (S.idx / S.qs.length * 100) + "%";
+
+  $("fb").classList.remove("on");
+  $("btnRec").textContent = "开始回答";
+  $("btnRec").className = "btn primary";
+  $("btnRec").disabled = false;
+  $("btnSkip").style.display = "";
+  $("timer").textContent = "00:00";
+  $("timer").className = "timer";
+  $("tmHint").textContent = "点「开始回答」后计时";
+  $("recDot").className = "dotrec";
+  $("live").innerHTML = '<span class="ph">语音识别结果会实时出现在这里。如果一直空白，说明当前浏览器不支持语音识别，可以改用文字作答。</span>';
+  ["mChars","mSpeed","mPause","mFill"].forEach(id => { $(id).className = "m"; });
+  $("mChars").querySelector(".v").innerHTML = "0<small>字</small>";
+  $("mSpeed").querySelector(".v").textContent = "—";
+  $("mPause").querySelector(".v").innerHTML = "0<small>次</small>";
+  $("mFill").querySelector(".v").innerHTML = "0<small>次</small>";
+  drawIdle();
+
+  S.timerId = setInterval(() => {
+    if (!S.cur || !S.cur.started) return;
+    const d = elapsed();
+    $("timer").textContent = fmt(Math.floor(d / 60)) + ":" + fmt(Math.floor(d % 60));
+    const over = d > q.time * 1.35;
+    $("timer").className = "timer" + (over ? " over" : "");
+    if (over) $("tmHint").textContent = "已经超出建议时长，该收了";
+    else if (d > q.time) $("tmHint").textContent = "到建议时长了，说结论收尾";
+    else $("tmHint").textContent = "建议 " + q.time + " 秒内说完";
+    updMeters();
+  }, 250);
+}
+
+async function beginAnswer(){
+  const q = S.qs[S.idx];
+  try{
+    if (!stream){
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 1024;
+      src.connect(analyser);
+    }
+    if (audioCtx.state === "suspended") await audioCtx.resume();
+  }catch(e){
+    showErr("拿不到麦克风：" + (e.message || e.name) + "。请检查浏览器权限，或用 https/localhost 打开这个页面。");
+    return;
+  }
+
+  S.cur.started = true;
+  S.cur.t0 = Date.now();
+  $("recDot").className = "dotrec live";
+  $("btnRec").textContent = "结束回答";
+  $("btnRec").className = "btn stop";
+  $("btnRec").disabled = false;
+  $("tmHint").textContent = "正常说话，不用刻意放慢";
+
+  startMeter();
+  if (!recognition) recognition = initASR();
+  if (recognition){
+    recOn = true;
+    try { recognition.start(); } catch(e){}
+    showErr("");
+  } else {
+    showErr("当前浏览器不支持语音识别（Chrome / Edge 支持最好）。录音和停顿检测照常工作，但字幕与语速指标不可用，可以用「文字作答」来补。");
+  }
+  renderLive();
+}
+
+function endAnswer(skip){
+  const q = S.qs[S.idx];
+  const dur = elapsed();
+  S.cur.started = false;
+  S.cur.dur = dur;
+
+  if (recognition && recOn){ recOn = false; try { recognition.stop(); } catch(e){} }
+  stopMeter();
+  $("recDot").className = "dotrec";
+  $("btnRec").textContent = "开始回答";
+  $("btnRec").className = "btn primary";
+
+  const text = (finalText + interimText).trim();
+  const chars = countChars(text);
+  const speed = dur > 8 && chars > 12 ? Math.round(chars / dur * 60) : null;
+  const fill = countFillers(text);
+  const nums = countNums(text);
+
+  const res = {
+    q: q.q, dim: q.dim, tag: q.tag, time: q.time,
+    dur: Math.round(dur), chars, speed, pause: pauseCount, longest: Math.round(longestPause * 10) / 10,
+    fill, nums, text, skipped: !!skip
+  };
+  S.results.push(res);
+
+  if (skip){ nextQuestion(); return; }
+  showFeedback(res, q);
+}
+
+/* ============ 反馈 ============ */
+function starHits(t){
+  const hit = [];
+  if (/(当时|背景|接手|原来的|一开始|问题是)/.test(t)) hit.push("情境");
+  if (/(目标|负责|要|需要|指标|任务|拆)/.test(t)) hit.push("任务");
+  if (/(做了|推动|落地|设计|搭建|组织|协调|改|上线)/.test(t)) hit.push("行动");
+  if (/(结果|提升|下降|达到|增长|涨到|变成|完成)/.test(t)) hit.push("结果");
+  return hit;
+}
+
+function voiceScore(r){
+  let s = 100, notes = [];
+  if (r.speed){
+    if (r.speed > 300){ s -= 22; notes.push(["语速 " + r.speed + " 字/分，明显偏快", "面试官会听不清重点，也显得急。刻意在关键结论前停 1 秒。"]); }
+    else if (r.speed > 260){ s -= 12; notes.push(["语速 " + r.speed + " 字/分，偏快", "正常区间是 180–240。紧张时人会不自觉加速。"]); }
+    else if (r.speed < 130){ s -= 15; notes.push(["语速 " + r.speed + " 字/分，偏慢", "可能是边想边说。先把结论说出来，再补理由。"]); }
+    else notes.push(["语速 " + r.speed + " 字/分，在正常区间", "节奏没问题，继续保持。"]);
+  } else {
+    notes.push(["语速未测到", "浏览器语音识别不可用，这项没有数据，别当成满分。"]);
+  }
+
+  const durScore = r.time ? r.dur / r.time : 1;
+  if (durScore < 0.25){ s -= 18; notes.push(["只说了 " + r.dur + " 秒，太短", "建议 " + r.time + " 秒。答案没有展开，会被当成没准备或者不想说。"]); }
+  else if (durScore > 1.5){ s -= 14; notes.push(["说了 " + r.dur + " 秒，明显超时", "建议 " + r.time + " 秒。超时说明没有结论先行，面试官会打断你。"]); }
+  else notes.push(["时长 " + r.dur + " 秒", "建议 " + r.time + " 秒，在合理范围。"]);
+
+  const dens = r.dur > 10 ? r.fill / r.dur * 60 : 0;
+  if (dens > 10){ s -= 14; notes.push(["语气词 " + r.fill + " 次（每分钟 " + Math.round(dens) + " 次），偏多", "「嗯、呃、那个」是明确的听觉扣分点。用短暂安静代替填充。"]); }
+  else if (r.fill > 0) notes.push(["语气词 " + r.fill + " 次", "数量可以接受，注意别在思考时用它填空。"]);
+
+  if (r.pause > Math.max(4, r.dur / 15)){ s -= 8; notes.push(["停顿 " + r.pause + " 次，最长 " + r.longest + " 秒", "卡顿偏多。要么是对内容不熟，要么是在现场编。"]); }
+
+  return { score: Math.max(30, s), notes };
+}
+
+function contentScore(r){
+  let s = 55, notes = [];
+  const hits = starHits(r.text);
+  if (r.nums >= 3){ s += 18; notes.push(["有 " + r.nums + " 处量化表达", "数据感是运营岗的硬通货，这点做得好。"]); }
+  else if (r.nums >= 1){ s += 9; notes.push(["只有 " + r.nums + " 处量化", "再补一个基线数字：做之前是多少、做完是多少。"]); }
+  else { s -= 8; notes.push(["没有任何量化表达", "「提升了很多」「效果不错」在面试官耳朵里等于没说。"]); }
+
+  if (hits.length >= 3){ s += 15; notes.push(["覆盖了 " + hits.join(" / "), "结构完整，面试官能跟上你的逻辑。"]); }
+  else { s += hits.length * 4; notes.push(["只覆盖了 " + (hits.join(" / ") || "零个") + " 要素", "补齐「当时多差 → 你做了什么 → 结果多少」，这是最省力的改进。"]); }
+
+  if (r.chars < 80) notes.push(["内容量偏少（" + r.chars + " 字）", "一个完整回答通常 200–400 字，太短会显得敷衍。"]);
+  return { score: Math.min(100, Math.max(30, s)), notes };
+}
+
+function showFeedback(r, q){
+  const v = voiceScore(r), c = contentScore(r);
+  const total = r.speed ? Math.round(v.score * 0.4 + c.score * 0.6) : Math.round(c.score * 0.6 + v.score * 0.4);
+
+  $("fbScore").textContent = total;
+  const vUl = $("fbVoice"), cUl = $("fbContent");
+  vUl.innerHTML = ""; cUl.innerHTML = "";
+  v.notes.forEach(([h, t]) => { const li = document.createElement("li"); li.innerHTML = "<b>" + h + "</b>　" + t; vUl.appendChild(li); });
+  c.notes.forEach(([h, t]) => { const li = document.createElement("li"); li.innerHTML = "<b>" + h + "</b>　" + t; cUl.appendChild(li); });
+
+  const follows = [
+    "你说的这个提升，具体口径是什么？基数多大、周期多长？",
+    "这件事里如果只能保留一个动作，你留哪个？为什么？",
+    "当时有没有其他方案？为什么没选那个？",
+    "如果预算或人力砍掉一半，你会怎么调整？",
+    "这个结果里，有多少是产品带来的，多少是你运营带来的？"
+  ];
+  const seed = (S.idx * 3 + r.chars) % follows.length;
+  $("fbFollow").innerHTML = "<p>1. " + follows[seed] + "</p><p>2. " + follows[(seed + 2) % follows.length] + "</p><p style='color:#8A7A55;margin-top:8px'>这两个问题答不上来，前面的答案就会被判定为没有参与核心决策。</p>";
+
+  $("fb").classList.add("on");
+  $("btnRec").disabled = true;
+  $("btnSkip").style.display = "none";
+  $("tmHint").textContent = "本题已结束";
+}
+
+/* ============ 收尾 ============ */
+function nextQuestion(){
+  S.idx++;
+  if (S.idx >= S.qs.length) return finish();
+  renderQuestion();
+}
+
+function finish(){
+  if (S.timerId) clearInterval(S.timerId);
+  $("setup").style.display = "none";
+  $("room").classList.remove("on");
+  $("report").classList.add("on");
+  $("phaseTag").textContent = "已完成";
+  $("btnPrint").disabled = false;
+  $("btnRestart").disabled = false;
+  window.scrollTo(0, 0);
+
+  const done = S.results.filter(r => !r.skipped);
+  const withSpeed = done.filter(r => r.speed);
+  const avgSpeed = withSpeed.length ? Math.round(withSpeed.reduce((a, b) => a + b.speed, 0) / withSpeed.length) : null;
+  const totalPause = done.reduce((a, b) => a + b.pause, 0);
+  const totalFill = done.reduce((a, b) => a + b.fill, 0);
+  const totalDur = done.reduce((a, b) => a + b.dur, 0);
+  const avgDur = done.length ? Math.round(totalDur / done.length) : 0;
+  const totalChars = done.reduce((a, b) => a + b.chars, 0);
+  const fillDens = avgDur ? Math.round(totalFill / (totalDur / 60)) : 0;
+
+  let numQ = 0, starSum = 0;
+  done.forEach(r => { if (r.nums > 0) numQ++; starSum += starHits(r.text).length; });
+  const starAvg = done.length ? (starSum / done.length / 4 * 100).toFixed(0) : 0;
+
+  let score = 0;
+  if (done.length){
+    done.forEach(r => {
+      const v = voiceScore(r).score, c = contentScore(r).score;
+      score += r.speed ? v * 0.4 + c * 0.6 : c * 0.6 + v * 0.4;
+    });
+    score = Math.round(score / done.length);
+  }
+
+  $("rScore").textContent = score;
+  $("rSum").textContent = done.length
+    ? "完成 " + done.length + " 题，跳过 " + S.results.filter(r => r.skipped).length + " 题。" + verdictText(score)
+    : "没有有效回答。";
+  $("rSpeed").textContent = avgSpeed ? avgSpeed + " 字/分" : "未测到";
+  $("rPause").textContent = totalPause + " 次";
+  $("rFill").textContent = fillDens ? fillDens + " 次/分" : totalFill + " 次";
+  $("rDur").textContent = avgDur + " 秒";
+  $("rNum").textContent = done.length ? numQ + " / " + done.length + " 题含数据" : "—";
+  $("rStar").textContent = starAvg + "%";
+  $("rDone").textContent = done.length + " 题";
+  $("rSkip").textContent = S.results.filter(r => r.skipped).length + " 题";
+
+  const list = $("rList");
+  list.innerHTML = "";
+  S.results.forEach((r, i) => {
+    const el = document.createElement("div");
+    el.className = "item" + (r.skipped ? " skip" : "");
+    el.innerHTML = '<div class="qq">' + (i + 1) + ". " + r.q + "</div>"
+      + '<div class="mm">'
+      + (r.skipped
+          ? "<span>跳过</span>"
+          : "<span>时长 <b>" + r.dur + "s</b></span>"
+            + "<span>语速 <b>" + (r.speed || "—") + "</b></span>"
+            + "<span>停顿 <b>" + r.pause + "</b></span>"
+            + "<span>语气词 <b>" + r.fill + "</b></span>"
+            + "<span>量化 <b>" + r.nums + "</b></span>"
+            + "<span>字数 <b>" + r.chars + "</b></span>")
+      + "</div>";
+    list.appendChild(el);
+  });
+
+  renderReview();
+
+  const adv = [];
+  if (avgSpeed && avgSpeed > 260) adv.push("你的问题不是内容，是节奏。语速整体偏快（" + avgSpeed + " 字/分），面试官来不及消化。下次每个核心结论前主动停 1.5 秒。");
+  if (avgSpeed && avgSpeed < 140) adv.push("语速偏慢（" + avgSpeed + " 字/分），多半是因为边想边说。先把结论说完，再用「因为」补理由。");
+  if (numQ < done.length * 0.6) adv.push("有 " + (done.length - numQ) + " 题完全没有出现数字。运营岗的回答如果没有基线、增幅、周期，就等于在讲感受。");
+  if (fillDens > 8) adv.push("语气词密度 " + fillDens + " 次/分，偏高。录音回放一遍，把每处「嗯」换成一次安静的呼吸。");
+  if (+starAvg < 60) adv.push("STAR 完整度 " + starAvg + "%，多数回答缺「结果」或「情境」。先说「当时最差的指标是多少」，再讲你做了什么。");
+  if (!adv.length) adv.push("指标都过了线。接下来要练的是追问——上面的回答能扛住第二层追问，才算真的准备好。");
+
+  const ul = $("rAdvice");
+  ul.innerHTML = "";
+  adv.slice(0, 3).forEach((t, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="n">0' + (i + 1) + "</span><span>" + t + "</span>";
+    ul.appendChild(li);
+  });
+}
+
+function renderReview(){
+  const a = S.analysis;
+  const tbody = $("matchTable").querySelector("tbody");
+  const mNum = $("matchNum"), mWord = $("matchWord"), notes = $("matchNotes");
+
+  if (!a){
+    mNum.textContent = "—";
+    mWord.textContent = "没有简历解析结果，匹配度无法评估。";
+    tbody.innerHTML = '<tr><td colspan="3" style="color:#9B958A">未上传简历</td></tr>';
+    notes.innerHTML = "";
+  } else if (!a.reqs.length){
+    mNum.textContent = "—";
+    mWord.textContent = "没填 JD，只做了简历本身的体检。补上 JD 才能算匹配度。";
+    tbody.innerHTML = '<tr><td colspan="3" style="color:#9B958A">未填写 JD</td></tr>';
+    notes.innerHTML = riskHtml(a);
+  } else {
+    mNum.textContent = a.score;
+    mWord.textContent = a.score >= 75 ? "关键要求基本都有证据，接下来拼的是回答深度。"
+      : a.score >= 50 ? "一半要求只能算「提到过」，一定会被追着问。"
+      : "JD 的核心要求，简历里大面积没有对应的证据。";
+    tbody.innerHTML = a.reqs.map(k => {
+      const badge = k.status === "ok" ? '<span class="st ok">有证据</span>'
+        : k.status === "weak" ? '<span class="st weak">只有提及</span>'
+        : '<span class="st miss">缺失</span>';
+      const ev = k.ev ? (k.ev.length > 44 ? k.ev.slice(0, 44) + "……" : k.ev) : "—";
+      return '<tr><td>' + k.name + '</td><td>' + ev + '</td><td>' + badge + '</td></tr>';
+    }).join("");
+    notes.innerHTML = riskHtml(a);
+  }
+
+  const done = S.results.filter(r => !r.skipped);
+  const box = $("issueList");
+  if (!done.length){
+    box.innerHTML = '<div class="issue mid"><div class="ih">没有有效回答</div><div class="if">所有题目都被跳过了，没有可复盘的内容。</div></div>';
+    return;
+  }
+
+  const totalDur = done.reduce((x, r) => x + r.dur, 0);
+  const totalFill = done.reduce((x, r) => x + r.fill, 0);
+  const totalPause = done.reduce((x, r) => x + r.pause, 0);
+  const dens = totalDur ? Math.round(totalFill / (totalDur / 60)) : 0;
+  const idxOf = (arr) => arr.map(r => "第 " + (S.results.indexOf(r) + 1) + " 题").join("、");
+
+  const issues = [];
+
+  const noNum = done.filter(r => r.nums === 0);
+  if (noNum.length) issues.push({
+    lv: "high",
+    t: "有 " + noNum.length + " 道题整段没有一个数字",
+    ev: idxOf(noNum),
+    fix: "每题至少给一个基线数（做之前多少）和一个结果数（做完多少）。运营岗的回答没有数字，等于在讲感受，面试官记不住你做成过什么。"
+  });
+
+  const fast = done.filter(r => r.speed && r.speed > 260);
+  if (fast.length) issues.push({
+    lv: "high",
+    t: "压力下语速失控",
+    ev: idxOf(fast) + "：" + fast.map(r => r.speed).join(" / ") + " 字每分，正常区间 180 到 240",
+    fix: "语速飙起来，多半是在边想边说。先给结论，再用「因为」补理由，速度自然就下来了。紧张时故意在每个句号处停半秒。"
+  });
+
+  const over = done.filter(r => r.dur > r.time * 1.4);
+  if (over.length) issues.push({
+    lv: "mid",
+    t: "超时，说明没有结论先行",
+    ev: idxOf(over) + "：" + over.map(r => r.dur + " 秒 / 建议 " + r.time + " 秒").join("，"),
+    fix: "开头一句把结论说完，后面最多三点。40 秒内听不到结论，面试官就会打断你。"
+  });
+
+  const short = done.filter(r => r.dur < r.time * 0.35);
+  if (short.length) issues.push({
+    lv: "high",
+    t: "有题目回答太短，会被当成没准备",
+    ev: idxOf(short) + "：" + short.map(r => r.dur + " 秒").join(" / "),
+    fix: "一个完整回答通常 200 到 400 字。说不够，要么是没细节，要么是不敢展开，两种都会被扣分。"
+  });
+
+  if (dens > 8) issues.push({
+    lv: "mid",
+    t: "语气词密度偏高",
+    ev: "整体 " + dens + " 次每分，全程 " + totalFill + " 次",
+    fix: "把每一处「嗯」换成一次安静的呼吸。安静比填充更像在思考，不扣分。"
+  });
+
+  if (totalPause > done.length * 3) issues.push({
+    lv: "mid",
+    t: "卡顿偏多，听感不稳",
+    ev: "全程停顿 " + totalPause + " 次，平均每题 " + Math.round(totalPause / done.length) + " 次",
+    fix: "停顿多通常是对内容不熟。每题只准备三个关键词，说出来比背下来更像真的。"
+  });
+
+  const starWeak = done.filter(r => starHits(r.text).length < 2);
+  if (starWeak.length) issues.push({
+    lv: "mid",
+    t: "回答结构不完整",
+    ev: idxOf(starWeak) + "：缺「情境」或「结果」",
+    fix: "把回答固定成四步：当时最差是多少 → 我负责什么 → 我做了什么 → 现在多少。这四句能撑起八成的题目。"
+  });
+
+  if (!issues.length) issues.push({
+    lv: "mid",
+    t: "没有发现硬性问题",
+    ev: "表达和内容指标都在区间内",
+    fix: "接下来练的是追问。上面每题如果被追三问还站得住，才算真的准备好。"
+  });
+
+  box.innerHTML = issues.map(it =>
+    '<div class="issue' + (it.lv === "mid" ? " mid" : "") + '">'
+    + '<div class="ih">' + it.t + '</div>'
+    + '<div class="ie">' + it.ev + '</div>'
+    + '<div class="if">' + it.fix + '</div>'
+    + '</div>'
+  ).join("");
+
+  const rows = riskyNumbers();
+  const nr = $("numRisk");
+  if (!rows.length){
+    nr.innerHTML = '<p style="font-size:13px;color:var(--muted)">没有可分析的答题记录。</p>';
+  } else {
+    nr.innerHTML = '<div style="border:1px solid var(--line);border-radius:12px;overflow:hidden">'
+      + '<table class="mt"><thead><tr><th>题目</th><th>你说的数字</th><th>判定</th><th>缺什么</th></tr></thead><tbody>'
+      + rows.map(function(r){
+          return '<tr><td>第 ' + r.i + ' 题</td><td>' + r.num + '</td><td><span class="st ' + r.cls + '">' + r.level + '</span></td><td>' + r.miss + '</td></tr>';
+        }).join("")
+      + '</tbody></table></div>'
+      + '<p style="font-size:12.5px;color:var(--muted);margin-top:10px">守住 = 分母、周期、对照三项齐全；补口径 = 缺一项，回答时补一句限定；降级 = 缺两项以上，这个数字在面试现场是负资产。</p>';
+  }
+}
+
+function riskyNumbers(){
+  const out = [];
+  S.results.forEach(function(r, i){
+    if (r.skipped) return;
+    const nums = r.text.match(/[0-9]+(\.[0-9]+)?%?/g) || [];
+    if (!nums.length){
+      out.push({ i: i + 1, num: "—", level: "降级", cls: "miss", miss: "整段没有数字" });
+      return;
+    }
+    const miss = [];
+    if (!/(总共|基数|曝光|样本|其中|占|比例|人数|总量|总数)/.test(r.text)) miss.push("没有分母/基数");
+    if (!/(周|月|季度|天|期间|半年|全年)/.test(r.text)) miss.push("没说是多长周期");
+    if (!/(从\s*[0-9]|到\s*[0-9]|提升|下降|相比|对比|之前|原来|原本)/.test(r.text)) miss.push("没有对照基准");
+    const level = miss.length === 0 ? "守住" : (miss.length === 1 ? "补口径" : "降级");
+    const cls = miss.length === 0 ? "ok" : (miss.length === 1 ? "weak" : "miss");
+    out.push({ i: i + 1, num: nums.slice(0, 3).join("、"), level: level, cls: cls, miss: miss.join("，") || "三项齐全" });
+  });
+  return out;
+}
+
+function riskHtml(a){
+  return '<div style="font-size:11px;letter-spacing:.08em;color:var(--rust);font-weight:700;margin-bottom:8px">简历本身的问题</div>'
+    + '<ul style="margin-left:16px;font-size:13px;color:#3F444C;line-height:1.85">'
+    + a.risks.map(r => '<li style="margin-bottom:5px">' + r + '</li>').join("")
+    + '</ul>';
+}
+
+function verdictText(s){
+  if (s >= 82) return "表达和数据意识都在线，重点去练追问。";
+  if (s >= 68) return "基础可以，短板集中在量化表达和结论先行。";
+  if (s >= 52) return "有明显扣分点，先按下面的三条改一轮再练。";
+  return "现在还不是打磨话术的阶段，先把每件事用「基线 → 动作 → 结果」讲清楚。";
+}
+
+function showErr(msg){
+  const e = $("errBox");
+  if (!msg){ e.classList.remove("on"); e.textContent = ""; return; }
+  e.classList.add("on");
+  e.textContent = msg;
+}
+
+/* ============ 事件 ============ */
+function onDirClick(e){
+  const b = e.target.closest("button");
+  if (!b) return;
+  ["dirSeg", "funcSeg"].forEach(function(id){
+    const seg = $(id);
+    if (seg) [].slice.call(seg.children).forEach(function(x){ x.classList.remove("on"); });
+  });
+  b.classList.add("on");
+  S.dir = b.dataset.dir;
+}
+$("dirSeg").addEventListener("click", onDirClick);
+$("funcSeg").addEventListener("click", onDirClick);
+
+$("roundSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  [...$("roundSeg").children].forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); S.round = b.dataset.round;
+});
+
+/* ---- 简历解析（纯浏览器内，无后端） ---- */
+const MAX_FILE = 12 * 1024 * 1024;
+
+function u16(dv, o){ return dv.getUint16(o, true); }
+function u32(dv, o){ return dv.getUint32(o, true); }
+
+async function inflateRaw(bytes){
+  if (typeof DecompressionStream === "undefined")
+    throw new Error("当前浏览器太旧，不支持解压 docx，请换新版 Chrome / Edge");
+  const ds = new DecompressionStream("deflate-raw");
+  const stream = new Blob([bytes]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function readZipEntry(buf, wantName){
+  const dv = new DataView(buf);
+  const len = buf.byteLength;
+  let eocd = -1;
+  for (let i = len - 22; i >= Math.max(0, len - 66000); i--){
+    if (u32(dv, i) === 0x06054b50){ eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("不是有效的 docx 文件");
+  const count = u16(dv, eocd + 10);
+  let p = u32(dv, eocd + 16);
+  const dec = new TextDecoder("utf-8");
+  for (let i = 0; i < count; i++){
+    if (u32(dv, p) !== 0x02014b50) break;
+    const method = u16(dv, p + 10);
+    const csize = u32(dv, p + 20);
+    const nlen = u16(dv, p + 28);
+    const elen = u16(dv, p + 30);
+    const clen = u16(dv, p + 32);
+    const lho = u32(dv, p + 42);
+    const name = dec.decode(new Uint8Array(buf, p + 46, nlen));
+    if (name === wantName){
+      const lnlen = u16(dv, lho + 26);
+      const lelen = u16(dv, lho + 28);
+      const raw = new Uint8Array(buf, lho + 30 + lnlen + lelen, csize);
+      return method === 0 ? raw : await inflateRaw(raw);
+    }
+    p += 46 + nlen + elen + clen;
+  }
+  throw new Error("docx 里没有找到正文");
+}
+
+async function parseDocx(file){
+  const buf = await file.arrayBuffer();
+  const xmlBytes = await readZipEntry(buf, "word/document.xml");
+  const xml = new TextDecoder("utf-8").decode(xmlBytes);
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  if (doc.getElementsByTagName("parsererror").length) throw new Error("docx 内容损坏");
+  const paras = doc.getElementsByTagNameNS("*", "p");
+  const out = [];
+  for (let i = 0; i < paras.length; i++){
+    const ts = paras[i].getElementsByTagNameNS("*", "t");
+    let s = "";
+    for (let j = 0; j < ts.length; j++) s += ts[j].textContent;
+    out.push(s);
+  }
+  return out.join("\n").trim();
+}
+
+let pdfLibPromise = null;
+function loadPdfLib(){
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (!pdfLibPromise){
+    const base = new URL("vendor/", location.href).href;
+    pdfLibPromise = import(base + "pdf.min.js").then(function(m){
+      m.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.js";
+      window.pdfjsLib = m;
+      return m;
+    });
+  }
+  return pdfLibPromise;
+}
+
+function withTimeout(p, ms, msg){
+  return Promise.race([p, new Promise(function(_, rej){
+    setTimeout(function(){ rej(new Error(msg)); }, ms);
+  })]);
+}
+
+async function parsePdf(file){
+  let lib;
+  try { lib = await withTimeout(loadPdfLib(), 15000, "PDF 解析库加载超时，请检查网络后刷新"); }
+  catch (e) { throw new Error(e.message); }
+  const buf = await file.arrayBuffer();
+  let pdf;
+  try {
+    pdf = await withTimeout(
+      lib.getDocument({ data: new Uint8Array(buf) }).promise,
+      25000, "PDF 解析超时，可能是扫描件或加密文件，请换用 DOCX");
+  } catch (e) { throw new Error(e.message); }
+  const pages = [];
+  for (let i = 1; i <= pdf.numPages; i++){
+    const page = await pdf.getPage(i);
+    const tc = await page.getTextContent();
+    const lines = [];
+    let line = "";
+    tc.items.forEach(function(it){
+      if (typeof it.str !== "string") return;
+      line += it.str;
+      if (it.hasEOL){ lines.push(line); line = ""; }
+    });
+    if (line) lines.push(line);
+    pages.push(lines.join("\n"));
+  }
+  return pages.join("\n\n").trim();
+}
+
+async function extractResumeText(file){
+  if (file.size > MAX_FILE) throw new Error("文件超过 12MB");
+  const n = file.name.toLowerCase();
+  if (n.endsWith(".txt") || n.endsWith(".md")) return (await file.text()).trim();
+  if (n.endsWith(".docx")) return parseDocx(file);
+  if (n.endsWith(".doc")) throw new Error("旧版 .doc 不支持，请另存为 .docx 或导出 PDF");
+  if (n.endsWith(".pdf")) return parsePdf(file);
+  throw new Error("只支持 PDF / DOCX / TXT");
+}
+
+/* ---- 简历上传 ---- */
+async function handleFile(file){
+  const st = $("upStatus");
+  st.className = "upstatus";
+  st.textContent = "正在解析 " + file.name + " …";
+  try{
+    const text = await extractResumeText(file);
+    if (!text || text.replace(/[ \t\r\n]/g, "").length < 30)
+      throw new Error("解析出来的文字太少，可能是扫描版 PDF，请换用 DOCX");
+    S.cvText = text;
+    S.jd = $("jd").value.trim();
+    S.analysis = analyzeResume(S.jd, S.cvText);
+    st.textContent = "已解析 " + file.name + " · " + text.length + " 字";
+    renderAnalysis(S.analysis);
+  }catch(e){
+    st.className = "upstatus err";
+    st.textContent = "解析失败：" + e.message;
+    S.cvText = "";
+    S.analysis = null;
+    renderAnalysis(null);
+  }
+}
+
+$("drop").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (f) handleFile(f);
+});
+["dragenter", "dragover"].forEach(ev => $("drop").addEventListener(ev, (e) => {
+  e.preventDefault();
+  $("drop").classList.add("over");
+}));
+["dragleave", "drop"].forEach(ev => $("drop").addEventListener(ev, (e) => {
+  e.preventDefault();
+  $("drop").classList.remove("over");
+}));
+$("drop").addEventListener("drop", (e) => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+$("jd").addEventListener("input", () => {
+  if (!S.cvText) return;
+  S.jd = $("jd").value.trim();
+  S.analysis = analyzeResume(S.jd, S.cvText);
+  renderAnalysis(S.analysis);
+});
+
+$("btnStart").addEventListener("click", () => {
+  S.jd = $("jd").value.trim();
+  const pasted = $("cv").value.trim();
+  if (pasted) S.cvText = pasted;
+  if (!S.cvText){ alert("先上传简历文件，或在「手动粘贴」里贴一段项目经历。"); return; }
+  S.analysis = analyzeResume(S.jd, S.cvText);
+  S.qs = buildQuestions(S.dir, S.round, S.analysis);
+  S.idx = 0; S.results = [];
+  $("setup").style.display = "none";
+  $("room").classList.add("on");
+  $("report").classList.remove("on");
+  $("phaseTag").textContent = "进行中";
+  $("roundLabel").textContent = S.round + " · " + S.dir;
+  $("btnPrint").disabled = true;
+  renderQuestion();
+});
+
+$("btnRec").addEventListener("click", () => {
+  if (!S.cur) return;
+  if (!S.cur.started) beginAnswer();
+  else endAnswer(false);
+});
+
+$("btnSkip").addEventListener("click", () => { if (S.cur) endAnswer(true); });
+
+$("btnNext").addEventListener("click", () => {
+  $("fb").classList.remove("on");
+  nextQuestion();
+});
+
+$("btnIntent").addEventListener("click", () => { $("intentBox").classList.toggle("on"); });
+
+$("btnPrint").addEventListener("click", () => window.print());
+
+$("btnRestart").addEventListener("click", () => location.reload());
+$("btnAgain").addEventListener("click", () => location.reload());
+
+drawIdle();
+window.addEventListener("resize", () => { if (!S.cur || !S.cur.started) drawIdle(); });
+</script>
+</body>
+</html>
